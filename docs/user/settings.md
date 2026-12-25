@@ -44,7 +44,7 @@ Setting a control back to the value from `config.toml` or the built-in default r
 
 | Data | Location |
 | --- | --- |
-| Base configuration (yours, optional) | `$XDG_CONFIG_HOME/luciole/config.toml` |
+| Base configuration (yours, optional) | `$XDG_CONFIG_HOME/luciole/config.toml` or `$LUCIOLE_CONFIG` |
 | Overrides written by Settings | `$XDG_CONFIG_HOME/luciole/settings.toml` |
 | Palette from Noctalia (optional) | `$XDG_CONFIG_HOME/luciole/colors.toml` |
 | Pinned folders | `$XDG_CONFIG_HOME/gtk-3.0/bookmarks` |

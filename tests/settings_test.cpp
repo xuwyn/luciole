@@ -754,6 +754,7 @@ namespace {
   void testEnvironmentPaths() {
     const char* previous = std::getenv("XDG_CONFIG_HOME");
     const std::optional<std::string> saved = previous != nullptr ? std::optional<std::string>(previous) : std::nullopt;
+    ::unsetenv("LUCIOLE_CONFIG");
     ::setenv("XDG_CONFIG_HOME", "/tmp/luciole-settings-path-test", 1);
     const auto paths = luciole::ConfigPaths::fromEnvironment();
     TEST_CHECK(
@@ -773,6 +774,59 @@ namespace {
     TEST_CHECK(fallback.base == std::filesystem::path(std::getenv("HOME")) / ".config/luciole/config.toml");
     if (saved) {
       ::setenv("XDG_CONFIG_HOME", saved->c_str(), 1);
+    }
+  }
+
+  void testConfigFileEnvironment() {
+    ::unsetenv("LUCIOLE_CONFIG");
+    const auto defaults = luciole::ConfigPaths::fromEnvironment();
+    ::setenv("LUCIOLE_CONFIG", "/tmp/custom.toml", 1);
+    const auto paths = luciole::ConfigPaths::fromEnvironment();
+    TEST_CHECK(paths.base == "/tmp/custom.toml" && paths.overrides == defaults.overrides);
+    ::setenv("LUCIOLE_CONFIG", "relative.toml", 1);
+    bool rejected = false;
+    try {
+      (void)luciole::ConfigPaths::fromEnvironment();
+    } catch (const std::invalid_argument&) {
+      rejected = true;
+    }
+    TEST_CHECK(rejected);
+    ::setenv("LUCIOLE_CONFIG", "", 1);
+    TEST_CHECK(luciole::ConfigPaths::fromEnvironment().base == defaults.base);
+    ::unsetenv("LUCIOLE_CONFIG");
+  }
+
+  void testCustomConfigFile() {
+    Fixture home;
+    const char* previous = std::getenv("XDG_CONFIG_HOME");
+    const std::optional<std::string> saved = previous != nullptr ? std::optional<std::string>(previous) : std::nullopt;
+    ::setenv("XDG_CONFIG_HOME", home.directory.c_str(), 1);
+
+    Fixture custom;
+    const std::string baseContent = "[browser]\nshow_hidden = true\n";
+    custom.write("custom.toml", baseContent);
+    const auto customPath = custom.directory / "custom.toml";
+    ::setenv("LUCIOLE_CONFIG", customPath.c_str(), 1);
+
+    const auto paths = luciole::ConfigPaths::fromEnvironment();
+    luciole::ConfigService service(paths);
+    TEST_CHECK(service.reload() && service.settings().browser.showHidden);
+    const std::array edit{luciole::OverrideEdit{luciole::BrowserPreference::ShowHidden, false}};
+    TEST_CHECK(service.saveOverrides(edit) == luciole::AtomicWriteState::Durable);
+    TEST_CHECK(service.reload() && !service.settings().browser.showHidden);
+    const std::array reset{luciole::OverrideEdit{luciole::BrowserPreference::ShowHidden, std::nullopt}};
+    TEST_CHECK(service.saveOverrides(reset) == luciole::AtomicWriteState::Durable);
+    TEST_CHECK(service.reload() && service.settings().browser.showHidden);
+    TEST_CHECK(read(paths.base) == baseContent);
+    custom.write("custom.toml", "[browser]\nshow_hidden = 'not-a-bool'\n");
+    TEST_CHECK(!service.reload() && service.settings().browser.showHidden);
+    TEST_CHECK(!luciole::validateConfigFile(paths.base).empty());
+
+    ::unsetenv("LUCIOLE_CONFIG");
+    if (saved) {
+      ::setenv("XDG_CONFIG_HOME", saved->c_str(), 1);
+    } else {
+      ::unsetenv("XDG_CONFIG_HOME");
     }
   }
 
@@ -2211,6 +2265,8 @@ int main() {
     testLayersAndReload();
     testFilesAndLimits();
     testEnvironmentPaths();
+    testConfigFileEnvironment();
+    testCustomConfigFile();
     testBrowserDefaults();
     testGridIconSize();
     testRowIconSizes();

@@ -7,10 +7,10 @@ Every Luciole preference is a key in `config.toml`; use this page to write the f
 Settings load in this order, later steps overriding earlier ones:
 
 1. Built-in defaults.
-2. `$XDG_CONFIG_HOME/luciole/config.toml`, your optional base configuration.
+2. `$XDG_CONFIG_HOME/luciole/config.toml` or `$LUCIOLE_CONFIG`, your optional base configuration.
 3. `$XDG_CONFIG_HOME/luciole/settings.toml`, the overrides written by [Settings](settings.md).
 
-When `XDG_CONFIG_HOME` is unset, `~/.config` is used. Luciole never writes to `config.toml`, so Nix or another declarative tool can own it. A base edit hidden by an override takes effect after you reset that setting. Luciole does not read `/etc/xdg` or a packaged default.
+When `XDG_CONFIG_HOME` is unset, `~/.config` is used. Luciole never writes to the base configuration file,  so Nix or another declarative tool can own it. A base edit hidden by an override takes effect after you reset that setting. Luciole does not read `/etc/xdg` or a packaged default.
 
 Valid external changes apply automatically. Unknown keys log a warning and are ignored; Settings keeps them when it saves. Wrong types, unsupported values, an incompatible `schema_version` and invalid TOML are errors, and an invalid reload keeps the last working settings.
 

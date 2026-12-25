@@ -8,6 +8,7 @@
 #include <array>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <fcntl.h>
 #include <format>
 #include <iterator>
@@ -1056,7 +1057,14 @@ std::vector<luciole::OverrideEdit> luciole::inheritAllPreferences() {
 
 luciole::ConfigPaths luciole::ConfigPaths::fromEnvironment() {
   const auto directory = configHome() / "luciole";
-  return {.base = directory / "config.toml", .overrides = directory / "settings.toml"};
+  std::filesystem::path base = directory / "config.toml";
+  if (const char* config = std::getenv("LUCIOLE_CONFIG"); config != nullptr && config[0] != '\0') {
+    base = config;
+    if (!base.is_absolute()) {
+      throw std::invalid_argument("LUCIOLE_CONFIG must be an absolute path");
+    }
+  }
+  return {.base = base, .overrides = directory / "settings.toml"};
 }
 
 luciole::ConfigIssues luciole::validateConfigFile(const std::filesystem::path& file) {
@@ -1122,12 +1130,11 @@ luciole::AtomicWriteState luciole::ConfigService::saveOverrides(std::span<const 
   m_issues.clear();
   if (!m_paths.base.is_absolute()
       || !m_paths.overrides.is_absolute()
-      || m_paths.base.filename() != "config.toml"
       || m_paths.overrides.filename() != "settings.toml"
-      || m_paths.base.parent_path().lexically_normal() != m_paths.overrides.parent_path().lexically_normal()) {
-    m_issues.push_back(
-        ioIssue(m_paths.overrides, "saves require distinct config.toml and settings.toml in one absolute directory")
-    );
+      || m_paths.base.lexically_normal() == m_paths.overrides.lexically_normal()) {
+    m_issues.push_back(ioIssue(
+        m_paths.overrides, "saves require absolute paths of config.toml and settings.toml pointing to distinct files"
+    ));
     return AtomicWriteState::NotCommitted;
   }
   for (const auto& edit : edits) {

@@ -201,7 +201,7 @@ Meson installs static Bash, Zsh and Fish scripts. Packaging does not need to run
 
 | Path | Purpose |
 | --- | --- |
-| `$XDG_CONFIG_HOME/luciole/config.toml` | Optional user/declarative base configuration |
+| `$XDG_CONFIG_HOME/luciole/config.toml` or `$LUCIOLE_CONFIG` | Optional user/declarative base configuration |
 | `$XDG_CONFIG_HOME/luciole/settings.toml` | Writable GUI overrides |
 | `$XDG_CONFIG_HOME/luciole/colors.toml` | Optional palette handoff |
 | `$XDG_CONFIG_HOME/gtk-3.0/bookmarks` | Shared user bookmarks |
@@ -209,7 +209,7 @@ Meson installs static Bash, Zsh and Fish scripts. Packaging does not need to run
 | `$XDG_CACHE_HOME/thumbnails/` | Shared regenerable thumbnail cache |
 | `$XDG_DATA_HOME/luciole/scripts/` | User-installed scripts |
 
-XDG defaults apply when roots are unset. Luciole does not search `/etc/xdg` or a packaged default configuration. Do not populate users' settings, state, bookmarks, scripts or caches from a system package. Keep `settings.toml` writable when a declarative tool owns `config.toml`. See [configuration](docs/user/configuration.md) for format and precedence.
+XDG defaults apply when roots are unset. Luciole does not search `/etc/xdg` or a packaged default configuration. Do not populate users' settings, state, bookmarks, scripts or caches from a system package. When set, `LUCIOLE_CONFIG` must be an absolute path pointing to a file distinct from `settings.toml`. Keep `settings.toml` writable when a declarative tool owns the base configuration file. See [configuration](docs/user/configuration.md) for format and precedence.
 
 Private `.luciole-create-*` and `.luciole-history-*` directories can contain retained user data. They are not regenerable caches and must not be removed by package cleanup or tmpfiles rules targeting Luciole's scratch-name prefixes.
 
